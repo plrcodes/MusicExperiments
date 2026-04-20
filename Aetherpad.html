@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aether - Ambient Drone Pad</title>
+    <style>
+        :root {
+            --bg-base: #020617; /* slate-950 */
+            --text-main: #f8fafc; /* slate-50 */
+            --text-muted: #64748b; /* slate-500 */
+            --accent: #4f46e5; /* indigo-600 */
+            --accent-glow: rgba(79, 70, 229, 0.4);
+            --pad-bg: rgba(30, 41, 59, 0.8); /* slate-800/80 */
+            --pad-hover: rgba(51, 65, 85, 0.9); /* slate-700 */
+            --pad-border: rgba(51, 65, 85, 0.5); 
+            --danger-bg: rgba(69, 10, 10, 0.8); /* red-950/80 */
+            --danger-border: rgba(153, 27, 27, 0.5); /* red-800 */
+            --danger-text: #fca5a5; /* red-300 */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            user-select: none;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            width: 100%;
+            max-width: 28rem;
+        }
+
+        .icon-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem;
+            background-color: rgba(99, 102, 241, 0.1);
+            border-radius: 50%;
+            margin-bottom: 1rem;
+            color: #818cf8;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* Pad Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            width: 100%;
+            max-width: 24rem;
+            margin-bottom: 2.5rem;
+        }
+
+        @media (min-width: 640px) {
+            .grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 1rem;
+            }
+        }
+
+        .pad {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 1rem;
+            border: 1px solid var(--pad-border);
+            background-color: var(--pad-bg);
+            color: var(--text-muted);
+            font-size: 1.25rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.5s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pad:hover {
+            background-color: var(--pad-hover);
+            color: var(--text-main);
+        }
+
+        .pad.active {
+            background-color: var(--accent);
+            color: white;
+            border-color: #818cf8;
+            box-shadow: 0 0 25px var(--accent-glow);
+            transform: scale(0.95);
+        }
+
+        /* Pulsing indicator */
+        .pulse-dot {
+            display: none;
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            width: 0.5rem;
+            height: 0.5rem;
+        }
+
+        .pad.active .pulse-dot {
+            display: block;
+        }
+
+        .pulse-core {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+            height: 100%;
+            background-color: #c7d2fe;
+            border-radius: 50%;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #a5b4fc;
+            border-radius: 50%;
+            animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+            75%, 100% {
+                transform: scale(2.5);
+                opacity: 0;
+            }
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn-panic {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            background-color: var(--pad-bg);
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            cursor: not-allowed;
+            opacity: 0.5;
+            transition: all 0.3s;
+        }
+
+        .btn-panic.ready {
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+            border-color: var(--danger-border);
+            cursor: pointer;
+            opacity: 1;
+        }
+
+        .btn-panic.ready:active {
+            background-color: var(--danger-hover);
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 3rem;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="icon-circle">
+            <!-- Waves Icon -->
+            <svg viewBox="0 0 24 24"><path d="M2 6c.6 0 1.2-.2 1.7-.6l2-1.7c1-.9 2.5-.9 3.5 0l2 1.7c.5.4 1.1.6 1.7.6s1.2-.2 1.7-.6l2-1.7c1-.9 2.5-.9 3.5 0l2 1.7c.5.4 1.1.6 1.7.6"/><path d="M2 12c.6 0 1.2-.2 1.7-.6l2-1.7c1-.9 2.5-.9 3.5 0l2 1.7c.5.4 1.1.6 1.7.6s1.2-.2 1.7-.6l2-1.7c1-.9 2.5-.9 3.5 0l2 1.7c.5.4 1.1.6 1.7.6"/><path d="M2 18c.6 0 1.2-.2 1.7-.6l2-1.7c1-.9 2.5-.9 3.5 0l2 1.7c.5.4 1.1.6 1.7.6s1.2-.2 1.7-.6l2-1.7c1-.9 2.5-.9 3.5 0l2 1.7c.5.4 1.1.6 1.7.6"/></svg>
+        </div>
+        <h1>AETHER</h1>
+        <p class="subtitle">AMBIENT DRONE SYNTHESIZER</p>
+    </header>
+
+    <div class="grid" id="pad-grid">
+        <!-- Pads generated by JS -->
+    </div>
+
+    <div class="controls">
+        <button class="btn-panic" id="btn-panic" disabled>
+            <!-- Volume X Icon -->
+            <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            PANIC STOP
+        </button>
+    </div>
+
+    <footer>
+        <!-- Volume 2 Icon -->
+        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        TAP PAD TO FADE IN/OUT • PANIC TO CUT
+    </footer>
+
+    <script>
+        const NOTES = [
+            { name: 'C', freq: 130.81 },
+            { name: 'C#', freq: 138.59 },
+            { name: 'D', freq: 146.83 },
+            { name: 'D#', freq: 155.56 },
+            { name: 'E', freq: 164.81 },
+            { name: 'F', freq: 174.61 },
+            { name: 'F#', freq: 185.00 },
+            { name: 'G', freq: 196.00 },
+            { name: 'G#', freq: 207.65 },
+            { name: 'A', freq: 220.00 },
+            { name: 'A#', freq: 233.08 },
+            { name: 'B', freq: 246.94 }
+        ];
+
+        class AmbientEngine {
+            constructor() {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+                
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.6;
+                this.masterGain.connect(this.ctx.destination);
+
+                this.delay = this.ctx.createDelay();
+                this.delay.delayTime.value = 0.45;
+                this.feedback = this.ctx.createGain();
+                this.feedback.gain.value = 0.4;
+                
+                this.delay.connect(this.feedback);
+                this.feedback.connect(this.delay);
+                this.delay.connect(this.masterGain);
+
+                this.activeVoices = [];
+                this.attackTime = 2.0; 
+                this.releaseTime = 3.0; 
+            }
+
+            resume() {
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            play(freq) {
+                this.resume();
+                this.stopAll(); // Crossfade
+
+                const t = this.ctx.currentTime;
+                const voiceGain = this.ctx.createGain();
+                
+                voiceGain.gain.setValueAtTime(0.0001, t);
+                voiceGain.gain.setTargetAtTime(0.5, t, this.attackTime / 3); 
+                
+                voiceGain.connect(this.masterGain);
+                voiceGain.connect(this.delay);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 1200; 
+                filter.Q.value = 1.0; 
+                filter.connect(voiceGain);
+
+                const lfo = this.ctx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.value = 0.15; 
+                
+                const lfoGain = this.ctx.createGain();
+                lfoGain.gain.value = 300; 
+                
+                lfo.connect(lfoGain);
+                lfoGain.connect(filter.frequency);
+                lfo.start(t);
+
+                const drawbars = [
+                    { mult: 0.5, vol: 0.7 },
+                    { mult: 1.0, vol: 1.0 },
+                    { mult: 1.498307, vol: 0.4 }, 
+                    { mult: 2.0, vol: 0.3 },
+                    { mult: 4.0, vol: 0.15 }
+                ];
+
+                const oscs = [];
+                const drawbarGains = [];
+
+                drawbars.forEach(({ mult, vol }) => {
+                    const osc = this.ctx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq * mult;
+
+                    const dGain = this.ctx.createGain();
+                    dGain.gain.value = vol * 0.3; 
+
+                    osc.connect(dGain);
+                    dGain.connect(filter);
+                    osc.start(t);
+
+                    oscs.push(osc);
+                    drawbarGains.push(dGain);
+                });
+
+                const voice = {
+                    gain: voiceGain,
+                    stop: (time) => {
+                        voiceGain.gain.cancelScheduledValues(time);
+                        voiceGain.gain.setTargetAtTime(0.0001, time, this.releaseTime / 3); 
+                        
+                        const stopTime = time + this.releaseTime + 0.5;
+                        oscs.forEach(osc => osc.stop(stopTime));
+                        lfo.stop(stopTime);
+                    },
+                    panic: (time) => {
+                        voiceGain.gain.cancelScheduledValues(time);
+                        voiceGain.gain.setTargetAtTime(0.0001, time, 0.01); 
+                        
+                        const stopTime = time + 0.05;
+                        oscs.forEach(osc => osc.stop(stopTime));
+                        lfo.stop(stopTime);
+                    }
+                };
+
+                oscs[1].onended = () => {
+                    voiceGain.disconnect();
+                    this.activeVoices = this.activeVoices.filter(v => v !== voice);
+                };
+
+                this.activeVoices.push(voice);
+            }
+
+            stopAll() {
+                const t = this.ctx.currentTime;
+                this.activeVoices.forEach(voice => voice.stop(t));
+            }
+
+            panicAll() {
+                const t = this.ctx.currentTime;
+                this.activeVoices.forEach(voice => voice.panic(t));
+                this.activeVoices = []; 
+            }
+        }
+
+        // App Logic
+        let engine = null;
+        let activeNoteName = null;
+
+        const gridEl = document.getElementById('pad-grid');
+        const panicBtn = document.getElementById('btn-panic');
+        const padElements = {};
+
+        // Generate Grid
+        NOTES.forEach(note => {
+            const btn = document.createElement('button');
+            btn.className = 'pad';
+            
+            // Text node
+            const text = document.createTextNode(note.name);
+            btn.appendChild(text);
+
+            // Pulsing dot indicator
+            const dot = document.createElement('div');
+            dot.className = 'pulse-dot';
+            dot.innerHTML = '<div class="pulse-ring"></div><div class="pulse-core"></div>';
+            btn.appendChild(dot);
+
+            // Click Event
+            btn.addEventListener('click', () => handlePadClick(note.name, note.freq));
+            
+            padElements[note.name] = btn;
+            gridEl.appendChild(btn);
+        });
+
+        // Event Handlers
+        function initEngine() {
+            if (!engine) engine = new AmbientEngine();
+        }
+
+        function handlePadClick(noteName, freq) {
+            initEngine();
+
+            if (activeNoteName === noteName) {
+                // Toggle off
+                engine.stopAll();
+                setActiveNote(null);
+            } else {
+                // Crossfade to new note
+                engine.play(freq);
+                setActiveNote(noteName);
+            }
+        }
+
+        function setActiveNote(noteName) {
+            activeNoteName = noteName;
+            
+            // Update Pad UI
+            Object.keys(padElements).forEach(name => {
+                if (name === noteName) {
+                    padElements[name].classList.add('active');
+                } else {
+                    padElements[name].classList.remove('active');
+                }
+            });
+
+            // Update Panic Button UI
+            if (activeNoteName) {
+                panicBtn.classList.add('ready');
+                panicBtn.removeAttribute('disabled');
+            } else {
+                panicBtn.classList.remove('ready');
+                panicBtn.setAttribute('disabled', 'true');
+            }
+        }
+
+        // Panic Button Handler
+        panicBtn.addEventListener('click', () => {
+            if (engine && activeNoteName) {
+                engine.panicAll();
+                setActiveNote(null);
+            }
+        });
+
+    </script>
+</body>
+</html>
